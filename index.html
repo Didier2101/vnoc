@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VNOC - Sistema Inteligente de Monitoreo</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="main-header">
+        <div class="header-container">
+            <div class="logo-area">
+                <div class="logo">
+                    <i class="fas fa-network-wired"></i>
+                    <div>
+                        <h1>VNOC</h1>
+                        <p class="logo-subtitle">Sistema Inteligente de Monitoreo</p>
+                    </div>
+                </div>
+
+                <div class="live-indicator">
+                    <span class="live-dot"></span>
+                    <span>EN VIVO</span>
+                    <span class="update-time" id="updateTime">Actualizado ahora</span>
+                </div>
+            </div>
+
+            <div class="user-controls">
+                <button class="btn-icon" id="notificationsBtn" data-count="5" onclick="toggleNotifications()">
+                    <i class="fas fa-bell"></i>
+                </button>
+                <div class="notifications-dropdown" id="notificationsDropdown"
+                    style="display: none; position: absolute; right: 80px; top: 60px; width: 400px; max-height: 500px; overflow-y: auto; background: white; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); z-index: 1000;">
+                    <div
+                        style="padding: 1rem; border-bottom: 1px solid var(--gray-200); display: flex; justify-content: space-between; align-items: center;">
+                        <h3 style="font-size: 1rem; font-weight: 700; color: var(--gray-900); margin: 0;">Notificaciones
+                        </h3>
+                        <button onclick="clearAllNotifications()"
+                            style="font-size: 0.875rem; color: var(--primary-600); background: none; border: none; cursor: pointer;">Marcar
+                            como leídas</button>
+                    </div>
+                    <div id="notificationsList">
+                        <!-- Notificaciones cargadas dinámicamente -->
+                    </div>
+                </div>
+                <button class="btn-icon" id="fullscreenBtn">
+                    <i class="fas fa-expand"></i>
+                </button>
+                <div class="user-profile">
+                    <div class="avatar">JD</div>
+                    <span>Jefe de NOC</span>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+            </div>
+        </div>
+
+        <nav class="main-nav">
+            <ul>
+                <li><a href="#dashboard" class="nav-active"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li><a href="#network"><i class="fas fa-sitemap"></i> Red</a></li>
+                <li><a href="#devices"><i class="fas fa-server"></i> Dispositivos</a></li>
+                <li><a href="#monitoring"><i class="fas fa-chart-line"></i> Monitoreo</a></li>
+                <li><a href="#logs"><i class="fas fa-clipboard-list"></i> Logs</a></li>
+                <li><a href="#ai"><i class="fas fa-robot"></i> Asistente IA</a></li>
+                <li><a href="#reports"><i class="fas fa-file-alt"></i> Reportes</a></li>
+                <li><a href="#settings"><i class="fas fa-cog"></i> Configuración</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Panel de alertas emergentes -->
+        <div class="alert-overlay" id="alertOverlay">
+            <div class="alert-card critical">
+                <div class="alert-header">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <h3>¡ALERTA CRÍTICA!</h3>
+                    <button class="close-alert">&times;</button>
+                </div>
+                <p>Servidor principal DB-01 reporta 95% uso de CPU</p>
+                <div class="alert-actions">
+                    <button class="btn-small btn-primary">Ver detalles</button>
+                    <button class="btn-small btn-secondary">Silenciar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Principal -->
+        <section id="dashboard" class="dashboard-section active">
+            <div class="dashboard-header">
+                <h2><i class="fas fa-tachometer-alt"></i> Panel de Control Principal</h2>
+                <div class="dashboard-controls">
+                    <button class="btn-refresh" id="refreshDashboard">
+                        <i class="fas fa-sync-alt"></i> Actualizar
+                    </button>
+                    <div class="time-range">
+                        <select id="timeRange">
+                            <option value="1h">Última hora</option>
+                            <option value="24h" selected>Últimas 24h</option>
+                            <option value="7d">Últimos 7 días</option>
+                            <option value="30d">Últimos 30 días</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Métricas Principales -->
+            <div class="metrics-grid">
+                <div class="metric-card primary">
+                    <div class="metric-header">
+                        <h3><i class="fas fa-server"></i> Estado de la Red</h3>
+                        <span class="metric-status online">100% Operativa</span>
+                    </div>
+                    <div class="metric-value">99.8%</div>
+                    <div class="metric-label">Uptime Global</div>
+                    <div class="metric-trend positive">
+                        <i class="fas fa-arrow-up"></i> 0.2% vs ayer
+                    </div>
+                </div>
+
+                <div class="metric-card warning">
+                    <div class="metric-header">
+                        <h3><i class="fas fa-exclamation-circle"></i> Alertas Activas</h3>
+                        <span class="metric-badge" id="activeAlerts">3</span>
+                    </div>
+                    <div class="metric-value" id="alertsCount">12</div>
+                    <div class="metric-label">Hoy</div>
+                    <div class="metric-trend negative">
+                        <i class="fas fa-arrow-down"></i> 40% vs ayer
+                    </div>
+                </div>
+
+                <div class="metric-card success">
+                    <div class="metric-header">
+                        <h3><i class="fas fa-broadcast-tower"></i> Dispositivos</h3>
+                        <span class="metric-status online">98% Online</span>
+                    </div>
+                    <div class="metric-value" id="totalDevices">1,542</div>
+                    <div class="metric-label">Monitoreados</div>
+                    <div class="metric-trend positive">
+                        <i class="fas fa-plus"></i> +12 nuevos
+                    </div>
+                </div>
+
+                <div class="metric-card info">
+                    <div class="metric-header">
+                        <h3><i class="fas fa-ticket-alt"></i> Tickets</h3>
+                        <span class="metric-badge" id="openTickets">5</span>
+                    </div>
+                    <div class="metric-value" id="ticketsToday">24</div>
+                    <div class="metric-label">Resueltos Hoy</div>
+                    <div class="metric-trend positive">
+                        <i class="fas fa-arrow-up"></i> 35% eficiencia
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gráficos en tiempo real -->
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3><i class="fas fa-chart-line"></i> Tráfico de Red en Tiempo Real</h3>
+                        <div class="chart-legend">
+                            <span class="legend-item"><i class="fas fa-circle" style="color: #10b981"></i>
+                                Entrada</span>
+                            <span class="legend-item"><i class="fas fa-circle" style="color: #3b82f6"></i> Salida</span>
+                        </div>
+                    </div>
+                    <canvas id="trafficChart"></canvas>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3><i class="fas fa-microchip"></i> Uso de Recursos</h3>
+                        <div class="chart-legend">
+                            <span class="legend-item"><i class="fas fa-circle" style="color: #f59e0b"></i> CPU</span>
+                            <span class="legend-item"><i class="fas fa-circle" style="color: #8b5cf6"></i>
+                                Memoria</span>
+                        </div>
+                    </div>
+                    <canvas id="resourcesChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Dispositivos críticos y alertas -->
+            <div class="dashboard-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-server"></i> Servidores Críticos</h3>
+                        <button class="btn-view-all">Ver todos</button>
+                    </div>
+                    <div class="servers-list" id="criticalServers">
+                        <!-- Servidores cargados dinámicamente -->
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-history"></i> Actividad Reciente</h3>
+                        <button class="btn-view-all">Ver historial</button>
+                    </div>
+                    <div class="activity-feed" id="activityFeed">
+                        <!-- Actividad cargada dinámicamente -->
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-robot"></i> Asistente IA Rápido</h3>
+                        <span class="status-badge online">Disponible</span>
+                    </div>
+                    <div class="ai-quick-assist">
+                        <div class="ai-message">
+                            <div class="ai-avatar">
+                                <i class="fas fa-robot"></i>
+                            </div>
+                            <div class="message-content">
+                                <p>Hola, soy tu asistente VNOC. ¿Qué necesitas?</p>
+                                <span class="message-time">Ahora</span>
+                            </div>
+                        </div>
+                        <div class="quick-actions">
+                            <button class="quick-action-btn" data-question="Ver estado de la red">
+                                <i class="fas fa-sitemap"></i> Estado Red
+                            </button>
+                            <button class="quick-action-btn" data-question="Reporte de incidentes">
+                                <i class="fas fa-file-alt"></i> Reportes
+                            </button>
+                            <button class="quick-action-btn" data-question="Optimizar recursos">
+                                <i class="fas fa-cogs"></i> Optimizar
+                            </button>
+                        </div>
+                        <div class="ai-input">
+                            <input type="text" id="quickQuestion" placeholder="Pregunta algo al asistente...">
+                            <button id="sendQuickQuestion">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección de Red y Dispositivos -->
+        <section id="network" class="dashboard-section">
+            <div class="section-header">
+                <h2><i class="fas fa-sitemap"></i> Mapa de Red y Dispositivos</h2>
+                <div class="section-controls">
+                    <button class="btn btn-primary" id="scanNetwork">
+                        <i class="fas fa-search"></i> Escanear Red
+                    </button>
+                    <button class="btn btn-secondary" id="addDevice">
+                        <i class="fas fa-plus"></i> Agregar Dispositivo
+                    </button>
+                </div>
+            </div>
+
+            <div class="network-container">
+                <div class="network-map" id="networkMap">
+                    <!-- Mapa de red generado dinámicamente -->
+                </div>
+
+                <div class="devices-panel">
+                    <div class="devices-filter">
+                        <input type="text" placeholder="Buscar dispositivo..." id="deviceSearch">
+                        <select id="deviceTypeFilter">
+                            <option value="all">Todos los tipos</option>
+                            <option value="server">Servidores</option>
+                            <option value="switch">Switches</option>
+                            <option value="router">Routers</option>
+                            <option value="firewall">Firewalls</option>
+                        </select>
+                    </div>
+
+                    <div class="devices-list" id="devicesList">
+                        <!-- Lista de dispositivos cargada dinámicamente -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección de Logs -->
+        <section id="logs" class="dashboard-section">
+            <div class="section-header">
+                <h2><i class="fas fa-clipboard-list"></i> Logs del Sistema</h2>
+                <div class="section-controls">
+                    <div class="log-filters">
+                        <select id="logLevel">
+                            <option value="all">Todos los niveles</option>
+                            <option value="info">Info</option>
+                            <option value="warning">Warning</option>
+                            <option value="error">Error</option>
+                            <option value="critical">Critical</option>
+                        </select>
+                        <input type="datetime-local" id="logDateFrom">
+                        <input type="datetime-local" id="logDateTo">
+                    </div>
+                    <button class="btn btn-primary" id="exportLogs">
+                        <i class="fas fa-download"></i> Exportar
+                    </button>
+                </div>
+            </div>
+
+            <div class="logs-container">
+                <div class="logs-controls">
+                    <button class="btn-small" id="clearLogs">
+                        <i class="fas fa-trash"></i> Limpiar
+                    </button>
+                    <button class="btn-small" id="pauseLogs">
+                        <i class="fas fa-pause"></i> Pausar
+                    </button>
+                    <div class="logs-stats">
+                        <span id="logCount">0</span> logs encontrados
+                    </div>
+                </div>
+
+                <div class="logs-viewer" id="logsViewer">
+                    <!-- Logs cargados dinámicamente -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección de Asistente IA -->
+        <section id="ai" class="dashboard-section">
+            <div class="section-header">
+                <h2><i class="fas fa-robot"></i> Asistente de IA VNOC</h2>
+                <div class="ai-status">
+                    <span class="status-badge online">Conectado</span>
+                    <span class="ai-model">GPT-4 • Análisis en tiempo real</span>
+                </div>
+            </div>
+
+            <div class="ai-container">
+                <div class="ai-chat">
+                    <div class="chat-header">
+                        <div class="chat-avatar">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div>
+                            <h3>Asistente VNOC</h3>
+                            <p>Puedo ayudarte con monitoreo, análisis y optimización</p>
+                        </div>
+                    </div>
+
+                    <div class="chat-messages" id="chatMessages">
+                        <!-- Mensajes del chat -->
+                    </div>
+
+                    <div class="chat-input">
+                        <div class="input-actions">
+                            <button class="action-btn" title="Adjuntar archivo">
+                                <i class="fas fa-paperclip"></i>
+                            </button>
+                            <button class="action-btn" title="Consultar logs">
+                                <i class="fas fa-search"></i>
+                            </button>
+                            <button class="action-btn" title="Análisis rápido">
+                                <i class="fas fa-bolt"></i>
+                            </button>
+                        </div>
+                        <textarea id="aiMessageInput"
+                            placeholder="Escribe tu pregunta... Ej: '¿Cómo está el rendimiento de la red?'"
+                            rows="2"></textarea>
+                        <button class="btn-send" id="sendMessage">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="ai-tools">
+                    <h3>Herramientas de Análisis</h3>
+                    <div class="tools-grid">
+                        <div class="tool-card" data-action="analyzeTraffic">
+                            <div class="tool-icon">
+                                <i class="fas fa-chart-network"></i>
+                            </div>
+                            <h4>Análisis de Tráfico</h4>
+                            <p>Identifica patrones y anomalías</p>
+                        </div>
+
+                        <div class="tool-card" data-action="predictIssues">
+                            <div class="tool-icon">
+                                <i class="fas fa-crystal-ball"></i>
+                            </div>
+                            <h4>Predicción de Fallos</h4>
+                            <p>Anticipa problemas potenciales</p>
+                        </div>
+
+                        <div class="tool-card" data-action="optimizeResources">
+                            <div class="tool-icon">
+                                <i class="fas fa-cogs"></i>
+                            </div>
+                            <h4>Optimización IA</h4>
+                            <p>Sugerencias para mejorar rendimiento</p>
+                        </div>
+
+                        <div class="tool-card" data-action="generateReport">
+                            <div class="tool-icon">
+                                <i class="fas fa-file-chart-line"></i>
+                            </div>
+                            <h4>Reporte Automático</h4>
+                            <p>Genera reportes ejecutivos</p>
+                        </div>
+                    </div>
+
+                    <div class="ai-suggestions">
+                        <h4>Preguntas Sugeridas</h4>
+                        <div class="suggestions-list">
+                            <button class="suggestion-btn"
+                                data-question="¿Cuál es el estado actual de todos los servidores?">
+                                Estado de servidores
+                            </button>
+                            <button class="suggestion-btn"
+                                data-question="Muéstrame las alertas críticas de las últimas 24 horas">
+                                Alertas críticas
+                            </button>
+                            <button class="suggestion-btn"
+                                data-question="¿Hay algún dispositivo con problemas de rendimiento?">
+                                Problemas de rendimiento
+                            </button>
+                            <button class="suggestion-btn" data-question="Genera un reporte de uptime del último mes">
+                                Reporte de uptime
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección de Dispositivos -->
+        <section id="devices" class="dashboard-section">
+            <div class="section-header">
+                <h2><i class="fas fa-server"></i> Gestión de Dispositivos</h2>
+                <div class="section-controls">
+                    <button class="btn btn-primary" onclick="alert('Función de agregar dispositivo')">
+                        <i class="fas fa-plus"></i> Agregar Dispositivo
+                    </button>
+                </div>
+            </div>
+
+            <div class="metrics-grid" style="margin-bottom: 2rem;">
+                <div class="metric-card success">
+                    <div class="metric-header">
+                        <h3><i class="fas fa-check-circle"></i> Dispositivos Online</h3>
+                    </div>
+                    <div class="metric-value">1,510</div>
+                    <div class="metric-label">de 1,542 totales</div>
+                    <div class="metric-trend positive">
+                        <i class="fas fa-arrow-up"></i> 98% disponibilidad
+                    </div>
+                </div>
+
+                <div class="metric-card warning">
+                    <div class="metric-header">
+                        <h3><i class="fas fa-exclamation-triangle"></i> Con Advertencias</h3>
+                    </div>
+                    <div class="metric-value">27</div>
+                    <div class="metric-label">Requieren atención</div>
+                    <div class="metric-trend">
+                        <i class="fas fa-wrench"></i> Mantenimiento programado
+                    </div>
+                </div>
+
+                <div class="metric-card danger">
+                    <div class="metric-header">
+                        <h3><i class="fas fa-times-circle"></i> Fuera de Línea</h3>
+                    </div>
+                    <div class="metric-value">5</div>
+                    <div class="metric-label">Desconectados</div>
+                    <div class="metric-trend negative">
+                        <i class="fas fa-tools"></i> En reparación
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-list"></i> Todos los Dispositivos</h3>
+                    <div style="display: flex; gap: 1rem;">
+                        <input type="text" placeholder="Buscar dispositivo..."
+                            style="padding: 0.5rem; border: 1px solid var(--gray-300); border-radius: var(--radius-md);">
+                        <select
+                            style="padding: 0.5rem; border: 1px solid var(--gray-300); border-radius: var(--radius-md);">
+                            <option>Todos los tipos</option>
+                            <option>Servidores</option>
+                            <option>Switches</option>
+                            <option>Routers</option>
+                            <option>Firewalls</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="allDevicesList" style="padding: 1rem;">
+                    <!-- Dispositivos cargados dinámicamente -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección de Monitoreo -->
+        <section id="monitoring" class="dashboard-section">
+            <div class="section-header">
+                <h2><i class="fas fa-chart-line"></i> Monitoreo en Tiempo Real</h2>
+            </div>
+
+            <div class="metrics-grid" style="margin-bottom: 2rem;">
+                <div class="metric-card primary">
+                    <div class="metric-header">
+                        <h3><i class="fas fa-tachometer-alt"></i> Rendimiento Global</h3>
+                    </div>
+                    <div class="metric-value" id="globalPerformance">94.5%</div>
+                    <div class="metric-label">Óptimo</div>
+                    <div class="metric-trend positive">
+                        <i class="fas fa-arrow-up"></i> +2.3% vs ayer
+                    </div>
+                </div>
+
+                <div class="metric-card info">
+                    <div class="metric-header">
+                        <h3><i class="fas fa-clock"></i> Tiempo de Respuesta</h3>
+                    </div>
+                    <div class="metric-value" id="responseTime">42ms</div>
+                    <div class="metric-label">Promedio</div>
+                    <div class="metric-trend positive">
+                        <i class="fas fa-check"></i> Dentro de SLA
+                    </div>
+                </div>
+
+                <div class="metric-card success">
+                    <div class="metric-header">
+                        <h3><i class="fas fa-exchange-alt"></i> Throughput</h3>
+                    </div>
+                    <div class="metric-value" id="throughput">2.4</div>
+                    <div class="metric-label">Gbps</div>
+                    <div class="metric-trend">
+                        <i class="fas fa-chart-line"></i> Estable
+                    </div>
+                </div>
+
+                <div class="metric-card warning">
+                    <div class="metric-header">
+                        <h3><i class="fas fa-exclamation-circle"></i> Errores</h3>
+                    </div>
+                    <div class="metric-value" id="errorRate">0.2%</div>
+                    <div class="metric-label">Tasa de error</div>
+                    <div class="metric-trend positive">
+                        <i class="fas fa-arrow-down"></i> -0.1% vs ayer
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-server"></i> Estado de Servidores</h3>
+                    </div>
+                    <div id="monitoringServers" style="padding: 1rem;">
+                        <!-- Servidores cargados dinámicamente -->
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-database"></i> Bases de Datos</h3>
+                    </div>
+                    <div id="monitoringDatabases" style="padding: 1rem;">
+                        <!-- Bases de datos cargadas dinámicamente -->
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-network-wired"></i> Servicios de Red</h3>
+                    </div>
+                    <div id="monitoringServices" style="padding: 1rem;">
+                        <!-- Servicios cargados dinámicamente -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección de Reportes -->
+        <section id="reports" class="dashboard-section">
+            <div class="section-header">
+                <h2><i class="fas fa-file-alt"></i> Reportes y Análisis</h2>
+                <div class="section-controls">
+                    <button class="btn btn-primary" onclick="alert('Generando reporte...')">
+                        <i class="fas fa-plus"></i> Generar Reporte
+                    </button>
+                </div>
+            </div>
+
+            <div class="metrics-grid" style="margin-bottom: 2rem;">
+                <div class="metric-card primary">
+                    <div class="metric-header">
+                        <h3><i class="fas fa-file-pdf"></i> Reportes Generados</h3>
+                    </div>
+                    <div class="metric-value">247</div>
+                    <div class="metric-label">Este mes</div>
+                </div>
+
+                <div class="metric-card success">
+                    <div class="metric-header">
+                        <h3><i class="fas fa-download"></i> Descargas</h3>
+                    </div>
+                    <div class="metric-value">1,523</div>
+                    <div class="metric-label">Total</div>
+                </div>
+
+                <div class="metric-card info">
+                    <div class="metric-header">
+                        <h3><i class="fas fa-clock"></i> Programados</h3>
+                    </div>
+                    <div class="metric-value">12</div>
+                    <div class="metric-label">Activos</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-file-pdf"></i> Reportes Recientes</h3>
+                </div>
+                <div id="reportsList" style="padding: 1rem;">
+                    <!-- Reportes cargados dinámicamente -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección de Configuración -->
+        <section id="settings" class="dashboard-section">
+            <div class="section-header">
+                <h2><i class="fas fa-cog"></i> Configuración del Sistema</h2>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-bell"></i> Notificaciones</h3>
+                    </div>
+                    <div style="padding: 1.5rem;">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--gray-200);">
+                            <div>
+                                <div style="font-weight: 600; color: var(--gray-900);">Alertas por Email</div>
+                                <div style="font-size: 0.875rem; color: var(--gray-600);">Recibir notificaciones de
+                                    alertas críticas</div>
+                            </div>
+                            <label style="position: relative; display: inline-block; width: 50px; height: 24px;">
+                                <input type="checkbox" checked style="opacity: 0; width: 0; height: 0;">
+                                <span
+                                    style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--success); border-radius: 24px; transition: 0.4s;"></span>
+                            </label>
+                        </div>
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--gray-200);">
+                            <div>
+                                <div style="font-weight: 600; color: var(--gray-900);">Notificaciones Push</div>
+                                <div style="font-size: 0.875rem; color: var(--gray-600);">Notificaciones en tiempo real
+                                </div>
+                            </div>
+                            <label style="position: relative; display: inline-block; width: 50px; height: 24px;">
+                                <input type="checkbox" checked style="opacity: 0; width: 0; height: 0;">
+                                <span
+                                    style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--success); border-radius: 24px; transition: 0.4s;"></span>
+                            </label>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <div style="font-weight: 600; color: var(--gray-900);">Reportes Semanales</div>
+                                <div style="font-size: 0.875rem; color: var(--gray-600);">Resumen semanal por email
+                                </div>
+                            </div>
+                            <label style="position: relative; display: inline-block; width: 50px; height: 24px;">
+                                <input type="checkbox" style="opacity: 0; width: 0; height: 0;">
+                                <span
+                                    style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--gray-300); border-radius: 24px; transition: 0.4s;"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-shield-alt"></i> Seguridad</h3>
+                    </div>
+                    <div style="padding: 1.5rem;">
+                        <div style="margin-bottom: 1.5rem;">
+                            <label
+                                style="display: block; font-weight: 600; color: var(--gray-900); margin-bottom: 0.5rem;">Autenticación
+                                de Dos Factores</label>
+                            <button class="btn btn-outline" onclick="alert('Configurar 2FA')"
+                                style="width: 100%;">Configurar 2FA</button>
+                        </div>
+                        <div style="margin-bottom: 1.5rem;">
+                            <label
+                                style="display: block; font-weight: 600; color: var(--gray-900); margin-bottom: 0.5rem;">Cambiar
+                                Contraseña</label>
+                            <button class="btn btn-outline" onclick="alert('Cambiar contraseña')"
+                                style="width: 100%;">Cambiar Contraseña</button>
+                        </div>
+                        <div>
+                            <label
+                                style="display: block; font-weight: 600; color: var(--gray-900); margin-bottom: 0.5rem;">Sesiones
+                                Activas</label>
+                            <div style="font-size: 0.875rem; color: var(--gray-600);">3 dispositivos conectados</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-palette"></i> Apariencia</h3>
+                    </div>
+                    <div style="padding: 1.5rem;">
+                        <div style="margin-bottom: 1.5rem;">
+                            <label
+                                style="display: block; font-weight: 600; color: var(--gray-900); margin-bottom: 0.5rem;">Tema</label>
+                            <select
+                                style="width: 100%; padding: 0.75rem; border: 1px solid var(--gray-300); border-radius: var(--radius-md);">
+                                <option>Claro</option>
+                                <option>Oscuro</option>
+                                <option>Automático</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label
+                                style="display: block; font-weight: 600; color: var(--gray-900); margin-bottom: 0.5rem;">Idioma</label>
+                            <select
+                                style="width: 100%; padding: 0.75rem; border: 1px solid var(--gray-300); border-radius: var(--radius-md);">
+                                <option>Español</option>
+                                <option>English</option>
+                                <option>Português</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Modal de Dispositivo -->
+        <div class="modal" id="deviceModal">
+            <div class="modal-content">
+                <span class="close-modal">&times;</span>
+                <div class="modal-header">
+                    <h3 id="modalDeviceName">Dispositivo</h3>
+                    <span class="device-status" id="modalDeviceStatus">Online</span>
+                </div>
+                <div class="modal-body" id="deviceDetails">
+                    <!-- Detalles cargados dinámicamente -->
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary" id="restartDevice">Reiniciar</button>
+                    <button class="btn btn-secondary" id="diagnoseDevice">Diagnosticar</button>
+                    <button class="btn btn-outline" id="configureDevice">Configurar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal de Alerta -->
+        <div class="modal" id="alertModal">
+            <div class="modal-content alert-modal">
+                <span class="close-modal">&times;</span>
+                <div class="alert-modal-header">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <h3 id="alertModalTitle">Alerta</h3>
+                </div>
+                <div class="alert-modal-body" id="alertModalBody">
+                    <!-- Detalles de alerta -->
+                </div>
+                <div class="alert-modal-footer">
+                    <button class="btn btn-primary" id="acknowledgeAlert">Acknowledge</button>
+                    <button class="btn btn-secondary" id="silenceAlert">Silenciar por 1h</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Panel lateral de notificaciones -->
+    <aside class="sidebar" id="notificationsSidebar">
+        <div class="sidebar-header">
+            <h3><i class="fas fa-bell"></i> Notificaciones</h3>
+            <button class="btn-icon" id="closeNotifications">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="sidebar-content">
+            <div class="notifications-list" id="notificationsList">
+                <!-- Notificaciones cargadas dinámicamente -->
+            </div>
+        </div>
+    </aside>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="data-simulator.js"></script>
+    <script src="network-map.js"></script>
+    <script src="chat-ai.js"></script>
+    <script src="dashboard.js"></script>
+    <script src="notifications.js"></script>
+    <script src="sections-data.js"></script>
+    <script src="script.js"></script>
+</body>
+
+</html>
